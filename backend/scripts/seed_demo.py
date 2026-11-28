@@ -8,7 +8,9 @@ from src.constants.workflow import Role
 from src.domain.project import SPEC, demo_rows
 from src.models.account import Account
 from src.models.dataset import Dataset
+from src.models.material import MaterialStock
 from src.services.catalog import add_dataset
+from src.services.material import ensure_demo_inventory
 from src.utils.security import hash_password
 
 
@@ -28,9 +30,14 @@ def seed():
         dataset = session.scalar(select(Dataset).where(Dataset.name == name))
         if not dataset:
             dataset = add_dataset(session, name, demo_rows(), owner)
+        material_kinds = ensure_demo_inventory(session, dataset.rows)
         return {'accounts': session.scalar(select(func.count()).select_from(Account)),
                 'datasets': session.scalar(select(func.count()).select_from(Dataset)),
-                'demo_rows': len(dataset.rows), 'checksum': dataset.checksum}
+                'demo_rows': len(dataset.rows), 'checksum': dataset.checksum,
+                'material_stock_lines': session.scalar(
+                    select(func.count()).select_from(MaterialStock)
+                ),
+                'material_kinds': material_kinds}
 
 
 if __name__ == '__main__':

@@ -24,6 +24,15 @@ API 默认监听 `127.0.0.1:19340`。接口文档在 `/api/docs`，机器可读�
 2. `GET /api/spec` 查看 CSV 列、参数和结果口径。`GET /api/datasets` 查找演示台账，或用 `POST /api/datasets` 提交带 `name`、`csv` 的 JSON。
 3. `POST /api/runs` 提交 `dataset_id`、`label` 和可选的 `settings`。响应包含运行 ID 及最终状态。`GET /api/runs/{id}` 返回业务指标、表格或失败原因。
 4. 负责人调用 `POST /api/runs/{id}/review`，提交 `decision`（`approved` 或 `rejected`）和 `note`。批准后可通过 `GET /api/runs/{id}/export/{table_key}` 下载业务表。表名和字段从运行结果取得。
+5. 返印组换料挂在运行下：`GET /api/runs/{id}/materials/inventory` 查库存与冻结编码，`GET /api/runs/{id}/materials/candidates` 查严格低于原件风险和复核线的配方候选，负责人用 `POST /api/runs/{id}/materials/approvals` 按件签准（每件一个配方），再由 `POST /api/runs/{id}/materials/pick-orders` 领料。印版、油墨各按库存扣，先求换料件数最多、同数取换后风险之和最低；后到班组传 `reconfigure=true` 按余料重配，限用已签配方。请求带 `request_key`，重试同键不重复扣料并返回原单（`replayed=true`）。
+
+## 换料测试
+
+```sh
+cd backend
+PYTHONDONTWRITEBYTECODE=1 python3 -m tests.test_substitution_domain -v   # 风险口径、配方筛选、配料优化（含暴力解核对）
+PYTHONDONTWRITEBYTECODE=1 python3 -m tests.test_material_service -v     # 签准、两班并发领料、幂等与整单回滚（HTTP 级）
+```
 
 ## 代码与配置
 
